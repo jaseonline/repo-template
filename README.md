@@ -4,7 +4,7 @@
 
 {{ env.REPOSITORY_DESCRIPTION }}
 
-_Last updated: 2026-11-24_
+_Last updated: 2026-12-02_
 
 ## Quick start
 
