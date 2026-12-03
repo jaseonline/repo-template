@@ -16,13 +16,13 @@ Delete this file and `stacks/` once the steps below are done.
 5. **Claude GitHub App:** standard on every repo. Install it once for all repositories at <https://github.com/apps/claude/installations/new> (or add this repo if it's limited to selected ones). The Claude workflows use its token, so commits and branches Claude pushes trigger CI, which `GITHUB_TOKEN` pushes don't.
 6. **Add repo secrets** for the workflows you keep:
 
-   | Workflow                               | Secrets                                                                                   |
-   | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-   | `claude.yml`, `claude-code-review.yml` | `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, or `/install-github-app` in Claude Code) |
-   | `backup.yml`                           | `CF_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                               |
-   | `super-linter.yml`                     | none (`GITHUB_TOKEN` is automatic)                                                        |
+   | Workflow                                                         | Secrets                                                                                   |
+   | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+   | `claude.yml`, `claude_auto_review.yml`, `claude_maintenance.yml` | `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, or `/install-github-app` in Claude Code) |
+   | `cloudflare_r2_backup.yml`                                       | `CF_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                               |
+   | `super-linter.yml`                                               | none (`GITHUB_TOKEN` is automatic)                                                        |
 
-7. **Delete what doesn't apply:** empty `src/` or `tests/`, unused workflows, issue templates on a private repo.
+7. **Delete what doesn't apply:** empty `src/` or `tests/`, unused workflows, issue templates on a private repo. Always delete `.github/workflows/reusable-*.yml`: the masters stay in `repo-template`, and the copied callers already point at them.
 8. Delete `stacks/` and this file, then commit.
 
 ## Existing repo
@@ -37,6 +37,7 @@ Then open Claude Code in the existing repo and run `/standardise-repo`. It compa
 
 ## Template conventions
 
+- **Shared workflows:** job logic lives in `reusable-*.yml` in `repo-template`. Other repos keep a short caller pinned to a release commit SHA with the tag as a comment. To release, merge the change, tag it `vX.Y.Z`, and let Dependabot propose the bump.
 - **Licence:** MIT, `Copyright (c) {{YEAR}} jaseonline`. Forks keep their upstream licence.
 - **Action pinning:** every `uses:` is pinned to a full commit SHA with the version as a trailing comment (`actions/checkout@<sha> # v7.0.1`). Tags can be moved, SHAs can't, and super-linter's zizmor check fails on unpinned actions. Dependabot updates the SHA and the comment together.
 - **`.claude/`:** `settings.json`, `hooks/`, `skills/`, `agents/` and `commands/` are tracked; `settings.local.json` and other local state are ignored.
