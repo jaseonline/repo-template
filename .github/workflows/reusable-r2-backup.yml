@@ -6,11 +6,11 @@ on:
   workflow_call:
     inputs:
       bucket:
-        description: R2 bucket that receives the archive
+        description: EU-jurisdiction R2 bucket that receives the archive
         type: string
-        default: github
+        default: github-repo-backups
       retention-days:
-        description: Days to keep archives in R2
+        description: Days to keep archives in this repo's folder
         type: string
         default: "90"
     secrets:
@@ -35,19 +35,28 @@ jobs:
       # The R2 action uploads an existing file; it does not create one. git archive packs the committed tree only
       # (no .git, nothing gitignored). The github context is the caller's, so each repo archives itself. The name
       # comes from GITHUB_REPOSITORY because scheduled runs have no github.event.repository.
+      # Each repo uploads to its own folder (<repo>/) under a UTC-dated name, and the age prune only looks in that
+      # folder. A second run on the same day replaces that day's archive.
       - name: Create archive
         id: archive
         run: |
-          file="${GITHUB_REPOSITORY#*/}_backup.tar.gz"
-          git archive --format=tar.gz --prefix="${GITHUB_REPOSITORY#*/}/" -o "$file" HEAD
+          repo="${GITHUB_REPOSITORY#*/}"
+          file="${repo}_backup_$(date -u +%F).tar.gz"
+          git archive --format=tar.gz --prefix="${repo}/" -o "$file" HEAD
           ls -l "$file"
-          echo "file=$file" >> "$GITHUB_OUTPUT"
+          {
+            echo "file=$file"
+            echo "folder=$repo/"
+          } >> "$GITHUB_OUTPUT"
       - uses: NX1X/Cloudflare-R2-backup-action@170cc1daf854595c704a781f4d1dbe506a2b9f15 # v1.0.0
         with:
           operation: upload
           account-id: ${{ secrets.CF_ACCOUNT_ID }}
+          # EU-jurisdiction buckets are only reachable on the .eu endpoint
+          endpoint-url: https://${{ secrets.CF_ACCOUNT_ID }}.eu.r2.cloudflarestorage.com
           access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           bucket: ${{ inputs.bucket }}
+          prefix: ${{ steps.archive.outputs.folder }}
           file: ${{ steps.archive.outputs.file }}
           retention-days: ${{ inputs.retention-days }}
