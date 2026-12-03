@@ -19,7 +19,7 @@ Delete this file and `stacks/` once the steps below are done.
    | Workflow                                                         | Secrets                                                                                   |
    | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
    | `claude.yml`, `claude_auto_review.yml`, `claude_maintenance.yml` | `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, or `/install-github-app` in Claude Code) |
-   | `cloudflare_r2_backup.yml`                                       | `CF_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                               |
+   | `cloudflare_r2_backup.yml`                                       | `CF_ACCOUNT_ID`, `R2_BACKUPS_ACCESS_KEY_ID`, `R2_BACKUPS_SECRET_ACCESS_KEY`               |
    | `super-linter.yml`                                               | none (`GITHUB_TOKEN` is automatic)                                                        |
 
 7. **Delete what doesn't apply:** empty `src/` or `tests/`, unused workflows, issue templates on a private repo. Always delete `.github/workflows/reusable-*.yml`: the masters stay in `repo-template`, and the copied callers already point at them.

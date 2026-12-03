@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   backup:
-    uses: jaseonline/repo-template/.github/workflows/reusable-r2-backup.yml@3bc05e7ce397ac945a8e055fae6f46c3b2caeec4 # v1.0.0
+    uses: jaseonline/repo-template/.github/workflows/reusable-r2-backup.yml@34d1be1db6022e2c0552ca15ae156dd9cf1a5070 # v1.1.0
     secrets:
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUPS_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUPS_SECRET_ACCESS_KEY }}
