@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Invoke the Prettier fix
         # Use the latest minor version within the current major version.
-        uses: WorkOfStan/prettier-fix@f35c188d207cc07f6b37853f6f91a486d89070fe
+        uses: WorkOfStan/prettier-fix@23bc29afd435273066b8fd912a716238eda55e77
         with:
           commit-changes: true
           commit-message: "chore(prettier): apply Prettier fixes automatically"
