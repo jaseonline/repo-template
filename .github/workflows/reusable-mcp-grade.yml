@@ -1,0 +1,45 @@
+---
+# Master copy: callers in other repos pin this file by commit SHA. Release a change by tagging a new v* version.
+name: Reusable mcp-grade
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        description: Path to scan, relative to the repository root
+        type: string
+        default: "."
+      fail_under:
+        description: Fail below this grade (A, B, C, D or F)
+        type: string
+        default: C
+
+permissions: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Run the pinned package directly: the upstream action installs the latest release by default
+      - name: Grade the MCP server
+        env:
+          TARGET: ${{ inputs.target }}
+          FAIL_UNDER: ${{ inputs.fail_under }}
+        run: |
+          pipx run --spec mcp-grade==1.0.0 mcp-grade "$TARGET" \
+            --report -o "$RUNNER_TEMP/mcp-grade.md" --fail-under "$FAIL_UNDER"
+
+      - name: Publish the report card
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/mcp-grade.md" ]]; then
+            cat "$RUNNER_TEMP/mcp-grade.md" >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,76 @@
+---
+# Master copy: callers in other repos pin this file by commit SHA. Release a change by tagging a new v* version.
+name: Reusable super-linter
+
+on:
+  workflow_call:
+    inputs:
+      validate_all_codebase:
+        description: Lint the whole repository rather than only the changed files
+        type: boolean
+        default: true
+      disabled_linters:
+        description: Linters to switch off, space or line separated (for example PYTHON_MYPY SQLFLUFF)
+        type: string
+        default: ""
+      filter_regex_exclude:
+        description: Paths to leave out of linting
+        type: string
+        default: ".*stacks/.*"
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      statuses: write # report each linter as a status check
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Switch off the linters this repository excludes
+        env:
+          DISABLED_LINTERS: ${{ inputs.disabled_linters }}
+        run: |
+          set -f
+          for name in $DISABLED_LINTERS; do
+            if [[ ! "$name" =~ ^[A-Z0-9_]+$ ]]; then
+              echo "::error::Invalid linter name: $name"
+              exit 1
+            fi
+            echo "VALIDATE_$name=false" >> "$GITHUB_ENV"
+          done
+
+      - name: Super-linter
+        uses: super-linter/super-linter/slim@2da136927bd4a73596db63044b504547c62cb854 # v9.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VALIDATE_ALL_CODEBASE: ${{ inputs.validate_all_codebase }}
+          FILTER_REGEX_EXCLUDE: ${{ inputs.filter_regex_exclude }}
+          # Repo-specific linter configs go in .github/linters/
+          LINTER_RULES_PATH: .github/linters
+          # One tool per job: ruff for Python, Biome for JS/TS/JSON, so drop the overlaps
+          VALIDATE_PYTHON_BLACK: false
+          VALIDATE_PYTHON_FLAKE8: false
+          VALIDATE_PYTHON_ISORT: false
+          VALIDATE_PYTHON_PYLINT: false
+          VALIDATE_JAVASCRIPT_ES: false
+          VALIDATE_TYPESCRIPT_ES: false
+          VALIDATE_TYPESCRIPT_PRETTIER: false
+          VALIDATE_JSX: false
+          VALIDATE_TSX: false
+          VALIDATE_CSS_PRETTIER: false
+          VALIDATE_MARKDOWN_PRETTIER: false
+          VALIDATE_JSCPD: false
+          # Prose isn't linted, and commit subjects follow CLAUDE.md
+          VALIDATE_NATURAL_LANGUAGE: false
+          VALIDATE_GIT_COMMITLINT: false
+          ENABLE_GITHUB_PULL_REQUEST_SUMMARY_COMMENT: false
