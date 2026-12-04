@@ -4,4 +4,5 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- `standardise-repo` skill and `TEMPLATE.md` describe the shared workflow callers, the current workflow names and the R2 backup secrets; the `python-uv` Dependabot entry groups minor and patch updates.
 - Initial project structure from `jaseonline/repo-template`.

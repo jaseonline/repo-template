@@ -38,6 +38,7 @@ Then open Claude Code in the existing repo and run `/standardise-repo`. It compa
 ## Template conventions
 
 - **Shared workflows:** job logic lives in `reusable-*.yml` in `repo-template`. Other repos keep a short caller pinned to a release commit SHA with the tag as a comment. To release, merge the change, tag it `vX.Y.Z`, and let Dependabot propose the bump.
+- **Callers:** keep the caller's triggers and `permissions`, and pass secrets by name. The `# vX.Y.Z` comment must name an existing tag, or the zizmor check fails. `super-linter.yml` takes `disabled_linters` and `filter_regex_exclude` for repo-specific exceptions; linter config files go in `.github/linters/`, except `biome.json`, which stays at the root. MCP server repos also add an `mcp-grade.yml` caller of `reusable-mcp-grade.yml`.
 - **Licence:** MIT, `Copyright (c) {{YEAR}} jaseonline`. Forks keep their upstream licence.
 - **Action pinning:** every `uses:` is pinned to a full commit SHA with the version as a trailing comment (`actions/checkout@<sha> # v7.0.1`). Tags can be moved, SHAs can't, and super-linter's zizmor check fails on unpinned actions. Dependabot updates the SHA and the comment together.
 - **`.claude/`:** `settings.json`, `hooks/`, `skills/`, `agents/` and `commands/` are tracked; `settings.local.json` and other local state are ignored.
