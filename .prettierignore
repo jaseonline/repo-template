@@ -1,0 +1,9 @@
+# Biome formats these (see biome.json). Without this the prettier-fix workflow reformats them and fails the lint run.
+*.js
+*.mjs
+*.cjs
+*.jsx
+*.ts
+*.tsx
+*.json
+*.jsonc
