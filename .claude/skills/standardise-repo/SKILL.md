@@ -84,7 +84,7 @@ Wait for the user to pick which groups or items to apply.
 - Fill placeholders from the repo (name from the remote, description from the existing README, year from the first commit).
 - New workflows needing secrets: list the secrets and check with `gh secret list`.
   - Claude workflows: `CLAUDE_CODE_OAUTH_TOKEN`. R2 backup: `CF_ACCOUNT_ID`, `R2_BACKUPS_ACCESS_KEY_ID`, `R2_BACKUPS_SECRET_ACCESS_KEY` (EU bucket `github-repo-backups`).
-  - R2 values come from the Keeper record for the `github-repo-backups` key: ask the user for its UID, and don't use the record for the old `github` bucket. Pipe each value from `keeper get <uid> --format json` into `gh secret set` with `jq -j` and never print it.
+  - R2 values come from Keeper record `9LXoL-ZWhZDI-V53hRZ3KQ` (`Claude and Cloudflare Tokens for github-repo-backups`). Pipe each value from `keeper get <uid> --format json` into `gh secret set` with `jq -j` and never print it.
   - If the record has no `CF_ACCOUNT_ID` field, it is the first label of the endpoint host (`https://<account>.eu.r2.cloudflarestorage.com`).
   - Never ask the user to type a secret into the chat or at a `!` prompt.
 - Run the repo's tests and lint after changes. Run `bash -n` on hook scripts and validate JSON/YAML.
