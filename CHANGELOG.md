@@ -4,6 +4,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- `reusable-claude-review.yml` runs with `--permission-mode dontAsk`, and its prompt asks for one command per Bash call, so the review can run only its listed `gh pr` commands and the inline-comment tool.
+- `reusable-claude.yml` (`@claude`) runs with `--permission-mode acceptEdits`: workspace edits still work, and commands off `allowed_tools` are refused instead of going to the auto-mode classifier. An appended system prompt asks for one command per Bash call.
+  - **Breaking for callers that rely on the default `allowed_tools`:** it drops `git:*`, `npm:*`, `npx:*`, `node:*` and `rm:*`.
+  - The new default allows read-only git, `git mv`, `npm ci`, `npm test`, `npm run lint`, `uv sync`, `uv run pytest`, `gh pr view/diff/list/comment`, `gh issue view/list/comment`, `ls`, `cat`, `mkdir` and `mv`. Formatters (ruff, Biome) are not in the default.
+  - Commit, push and `git rm` still work through the action's own wrappers. Pass `allowed_tools` to add anything else a repo needs.
 - `reusable-claude-maintenance.yml` tells Claude to run one command per Bash call (no `cd`, subshells or `;`/`&&` chains), because `dontAsk` refuses a compound it can't match to the allowlist. A v1.7.0 run did that and stopped without a report. The prompt now always ends with the issue, listing any refused command, and checks README examples without running them.
 - `reusable-claude-maintenance.yml` runs Claude Code with `--permission-mode dontAsk`. The action's default auto mode sent commands outside `--allowedTools` to a classifier instead of refusing them; a transcript showed `uv run pytest` running that way. The allowlist is now the limit.
 - `reusable-claude-maintenance.yml` takes a `show_full_output` input (default `false`) that writes Claude's full transcript to the job log, so a caller can check which commands a run actually executed. Debug-mode reruns don't show the transcript.

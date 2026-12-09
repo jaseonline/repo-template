@@ -5,9 +5,11 @@ on:
   workflow_call:
     inputs:
       allowed_tools:
-        description: Tools Claude may use
+        description: >-
+          Commands Claude may run. Anything else is refused (acceptEdits mode), so list every command the repo needs.
+          Commit, push and git rm go through the action's own wrappers and need no entry here.
         type: string
-        default: "Bash(git:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(gh pr:*),Bash(gh issue:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(mv:*),Bash(rm:*)"
+        default: "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(npm ci:*),Bash(npm test:*),Bash(npm run lint:*),Bash(uv sync:*),Bash(uv run pytest:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue comment:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(mv:*)"
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true
@@ -52,7 +54,11 @@ jobs:
           # Optional: Add claude_args to customize behavior and configuration
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
-          # Shell access so Claude can move files, install, test, commit and push when asked to fix something.
-          # Scoped to the tools this repo needs rather than unrestricted Bash.
+          # The action defaults to auto mode, where commands off --allowedTools go to a classifier instead of being
+          # refused. acceptEdits keeps file edits inside the workspace working and refuses anything the list doesn't
+          # cover. (dontAsk would refuse the edits too: the action leaves Edit/Write off the list on purpose.)
+          # A compound command (cd, subshells, ; or && chains) can't be matched to the list, so ask for one per call.
           claude_args: |
+            --permission-mode acceptEdits
             --allowedTools "${{ inputs.allowed_tools }}"
+            --append-system-prompt "Only the listed commands are permitted and anything else is refused. Run each shell command as its own Bash call: no cd, no subshells, no chaining with ; && or ||. Piping into head, tail or grep is fine. If a command you need is refused, say so in your reply."
