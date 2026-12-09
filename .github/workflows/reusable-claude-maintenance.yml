@@ -15,6 +15,12 @@ on:
         description: Plugins to install, one per line
         type: string
         default: ""
+      show_full_output:
+        description: >-
+          Write Claude's full transcript (every tool call and result) to the job log, to audit what the run did.
+          The log then holds whatever repo content Claude read; use only for one-off checks on private repos.
+        type: boolean
+        default: false
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true
@@ -45,6 +51,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: ${{ inputs.plugin_marketplaces }}
           plugins: ${{ inputs.plugins }}
+          show_full_output: ${{ inputs.show_full_output }}
           prompt: |
             REPO: ${{ github.repository }}
 
