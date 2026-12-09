@@ -36,6 +36,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Python repos need uv for the dependency and audit checks; npm is already on the runner.
+      - if: hashFiles('pyproject.toml', 'uv.lock') != ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
       - uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -44,17 +48,28 @@ jobs:
           prompt: |
             REPO: ${{ github.repository }}
 
-            Perform weekly repository maintenance:
+            Perform weekly repository maintenance. Check the ecosystems the repository uses,
+            and skip any that it does not:
 
-            1. Check for outdated dependencies in package.json
-            2. Scan for security vulnerabilities using `npm audit`
-            3. Review open issues older than 90 days
-            4. Check for TODO comments in recent commits
-            5. Verify README.md examples still work
+            - Python (uv), when `pyproject.toml` or `uv.lock` is at the root:
+              - Outdated dependencies: `uv tree --outdated --depth 1 --frozen`
+              - Lockfile in step with `pyproject.toml`: `uv lock --check`
+              - Security audit: `uv export --frozen --format requirements-txt --no-emit-project -o ${{ runner.temp }}/requirements.txt`,
+                then `uvx pip-audit --disable-pip --no-deps -r ${{ runner.temp }}/requirements.txt`
+            - Node (npm), when `package.json` is at the root:
+              - Outdated dependencies: `npm outdated`
+              - Security audit: `npm audit` (needs `package-lock.json`; say so if it is missing)
 
-            Create a single issue summarizing any findings.
+            Then, for every repository:
+
+            1. Review open issues older than 90 days
+            2. Check for TODO comments in recent commits
+            3. Verify README.md examples still work, without running anything the repository's
+               CLAUDE.md says needs approval
+
+            Create a single issue summarizing any findings. Say which checks ran and which did not.
             If critical security issues are found, also comment on open PRs.
             ${{ inputs.extra_instructions }}
 
           claude_args: |
-            --allowedTools "Read,Bash(npm:*),Bash(gh issue:*),Bash(git:*)"
+            --allowedTools "Read,Bash(npm:*),Bash(uv tree:*),Bash(uv lock --check:*),Bash(uv export:*),Bash(uvx pip-audit:*),Bash(gh issue:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git:*)"
