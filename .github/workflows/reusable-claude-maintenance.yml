@@ -55,6 +55,11 @@ jobs:
           prompt: |
             REPO: ${{ github.repository }}
 
+            Only the commands below are permitted, and anything else is refused without a prompt.
+            You are already in the repository root. Run each command as its own Bash call: no `cd`,
+            no `( )` subshells, and no chaining with `;`, `&&` or `||`. Piping one command's output into
+            `head`, `tail` or `grep` is fine. Use the Read, Glob and Grep tools to look at files.
+
             Perform weekly repository maintenance. Check the ecosystems the repository uses,
             and skip any that it does not:
 
@@ -71,10 +76,12 @@ jobs:
 
             1. Review open issues older than 90 days
             2. Check for TODO comments in recent commits
-            3. Verify README.md examples still work, without running anything the repository's
-              CLAUDE.md says needs approval
+            3. Check that README.md examples match the repository (the files, paths and commands they
+              name exist). Do not run them.
 
-            Create a single issue summarizing any findings. Say which checks ran and which did not.
+            Always finish by creating a single issue (`gh issue create`) summarizing any findings,
+            even if some checks could not run. Say which checks ran and which did not, and list any
+            command that was refused.
             If critical security issues are found, also comment on open PRs.
             ${{ inputs.extra_instructions }}
 
