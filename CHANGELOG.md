@@ -4,6 +4,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- `reusable-claude-maintenance.yml` files its report with `gh issue create --body-file`. Under `dontAsk`, an inline multi-line `--body` can be refused even though `gh issue create` is allowed, so a run could finish without a report. The allowlist adds `Edit` for the one report file in `runner.temp`, which lets the Write tool create it.
 - `reusable-claude-review.yml` runs with `--permission-mode dontAsk`, and its prompt asks for one command per Bash call, so the review can run only its listed `gh pr` commands and the inline-comment tool.
 - `reusable-claude.yml` (`@claude`) runs with `--permission-mode acceptEdits`: workspace edits still work, and commands off `allowed_tools` are refused instead of going to the auto-mode classifier. An appended system prompt asks for one command per Bash call.
   - **Breaking for callers that rely on the default `allowed_tools`:** it drops `git:*`, `npm:*`, `npx:*`, `node:*` and `rm:*`.

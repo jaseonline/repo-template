@@ -79,13 +79,16 @@ jobs:
             3. Check that README.md examples match the repository (the files, paths and commands they
               name exist). Do not run them.
 
-            Always finish by creating a single issue (`gh issue create`) summarizing any findings,
-            even if some checks could not run. Say which checks ran and which did not, and list any
-            command that was refused.
+            Always finish by creating a single issue summarizing any findings, even if some checks
+            could not run. Say which checks ran and which did not, and list any command that was refused.
+            Write the issue body with the Write tool to `${{ runner.temp }}/maintenance-report.md`, then run
+            `gh issue create --title "Weekly maintenance report YYYY-MM-DD" --body-file ${{ runner.temp }}/maintenance-report.md`
+            with today's date. Never pass the body inline with `--body`: a long multi-line argument is refused.
             If critical security issues are found, also comment on open PRs.
             ${{ inputs.extra_instructions }}
 
           # The action starts Claude Code in auto mode, where commands outside --allowedTools go to a classifier
-          # instead of being refused. dontAsk refuses them, so the allowlist is the limit.
+          # instead of being refused. dontAsk refuses them, so the allowlist is the limit. The Edit rule lets the Write
+          # tool create the report file and nothing else (path rules for Write are spelled Edit; // is absolute).
           claude_args: |
-            --permission-mode dontAsk --allowedTools "Read,Glob,Grep,Bash(npm outdated:*),Bash(npm audit),Bash(npm audit --json),Bash(uv tree:*),Bash(uv lock --check:*),Bash(uv export:*),Bash(uvx pip-audit:*),Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git grep:*),Bash(git status:*)"
+            --permission-mode dontAsk --allowedTools "Read,Glob,Grep,Edit(/${{ runner.temp }}/maintenance-report.md),Bash(npm outdated:*),Bash(npm audit),Bash(npm audit --json),Bash(uv tree:*),Bash(uv lock --check:*),Bash(uv export:*),Bash(uvx pip-audit:*),Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git grep:*),Bash(git status:*)"
