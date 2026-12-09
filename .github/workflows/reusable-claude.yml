@@ -9,7 +9,7 @@ on:
           Commands Claude may run. Anything else is refused (acceptEdits mode), so list every command the repo needs.
           Commit, push and git rm go through the action's own wrappers and need no entry here.
         type: string
-        default: "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(npm ci),Bash(npm test:*),Bash(npm run lint:*),Bash(uv sync:*),Bash(uv run pytest:*),Bash(gh pr:*),Bash(gh issue:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(mv:*)"
+        default: "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(npm ci:*),Bash(npm test:*),Bash(npm run lint:*),Bash(uv sync:*),Bash(uv run pytest:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue comment:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(mv:*)"
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true

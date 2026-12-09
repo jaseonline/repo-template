@@ -60,6 +60,7 @@ jobs:
 
             Only the listed commands are permitted, and anything else is refused without a prompt.
             Run each command as its own Bash call: no `cd`, no subshells, no chaining with `;`, `&&` or `||`.
+            Piping into `head`, `tail` or `grep` is fine.
             Use the Read, Glob and Grep tools to look at files.
             ${{ inputs.extra_instructions }}
 
