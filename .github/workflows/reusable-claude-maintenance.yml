@@ -65,7 +65,7 @@ jobs:
             1. Review open issues older than 90 days
             2. Check for TODO comments in recent commits
             3. Verify README.md examples still work, without running anything the repository's
-               CLAUDE.md says needs approval
+              CLAUDE.md says needs approval
 
             Create a single issue summarizing any findings. Say which checks ran and which did not.
             If critical security issues are found, also comment on open PRs.
