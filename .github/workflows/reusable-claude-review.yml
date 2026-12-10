@@ -33,10 +33,12 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        # track_progress puts the action in tag mode, which runs `git fetch origin --depth=20 <sha>` before it sets up
+        # its own git auth. Without the checkout credentials that fetch fails on private repos. The action removes
+        # the checkout credential (replaceCheckoutCredentials) before Claude runs.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # zizmor: ignore[artipacked]
         with:
           fetch-depth: 1
-          persist-credentials: false
 
       - name: Run Claude Code
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
