@@ -4,6 +4,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- `reusable-claude-review.yml` tells Claude to start from `gh pr view --json files` and `gh pr diff`. The checkout is a single commit, so the review tried `git diff` against the base, found no merge base and reviewed the whole tree instead of the change.
 - `reusable-claude-review.yml` keeps the checkout credentials. With `track_progress`, the action fetches the PR head (`git fetch origin --depth=20 <sha>`) before configuring its own git auth, so on a private repo the review failed at setup with "could not read Username". The action removes the checkout credential before Claude runs.
 - `reusable-claude-maintenance.yml` files its report with `gh issue create --body-file`. Under `dontAsk`, an inline multi-line `--body` can be refused even though `gh issue create` is allowed, so a run could finish without a report. The allowlist adds `Edit` for the one report file in `runner.temp`, which lets the Write tool create it.
 - `reusable-claude-review.yml` runs with `--permission-mode dontAsk`, and its prompt asks for one command per Bash call, so the review can run only its listed `gh pr` commands and the inline-comment tool.
