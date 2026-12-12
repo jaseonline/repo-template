@@ -52,6 +52,11 @@ jobs:
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
 
+            Review the change, not the whole tree. The checkout holds one commit, so `git diff` against the base
+            branch does not work. Start with `gh pr view ${{ github.event.pull_request.number }} --json title,body,files`
+            and `gh pr diff ${{ github.event.pull_request.number }}`, then read the changed files and their callers
+            for context.
+
             Please review this pull request with a focus on:
             - Code quality and best practices
             - Potential bugs or issues
