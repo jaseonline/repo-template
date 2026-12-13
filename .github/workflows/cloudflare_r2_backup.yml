@@ -3,7 +3,7 @@ name: Cloudflare R2 Backup
 
 on:
   schedule:
-    - cron: "0 0 * * 0" # Every Sunday at midnight
+    - cron: "41 2 * * 0" # Sundays 02:41 UTC, off the busy top of the hour
   workflow_dispatch: # Manual trigger option
 
 permissions:

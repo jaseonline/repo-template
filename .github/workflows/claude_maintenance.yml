@@ -2,7 +2,7 @@ name: Claude Weekly Maintenance
 
 on:
   schedule:
-    - cron: "0 0 * * 0" # Every Sunday at midnight
+    - cron: "23 2 * * 0" # Sundays 02:23 UTC, off the busy top of the hour
   workflow_dispatch: # Manual trigger option
 
 permissions:
