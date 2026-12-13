@@ -4,6 +4,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.10.0 - 2026-12-13
+
+- `reusable-r2-backup.yml` uploads and prunes with the AWS CLI on the runner instead of `NX1X/Cloudflare-R2-backup-action`, so the R2 keys never reach a third-party action. Inputs, secrets, object names and the per-repo age prune are unchanged.
+- Secret scanning is left to gitleaks (super-linter's `GITLEAKS`). Removed `git-guardian.yml`, and `.github/linters/trivy.yaml` drops Trivy's `secret` scanner. Repos that copied either file should remove them too.
+
 ## 1.9.0 - 2026-12-13
 
 - Removed `prettier-fix.yml`. Prettier is deliberately off (Biome and ruff format), and the workflow committed to `main` and PR branches with a write token.
