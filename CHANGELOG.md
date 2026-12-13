@@ -4,6 +4,23 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-13
+
+- Removed `prettier-fix.yml`. Prettier is deliberately off (Biome and ruff format), and the workflow committed to `main` and PR branches with a write token.
+- Removed `update-readme-date.yml` and the README's `Last updated` line. It added a bot commit after every push to `main` and raced the Prettier commit.
+- `reusable-claude.yml` (`@claude`):
+  - **Breaking for callers that rely on the default `allowed_tools`:** it drops `ls`, `cat`, `mkdir` and `mv`, which reach outside the workspace (including `.git/config`, which holds the checkout token). Read, Glob and Grep cover looking at files; `git mv` stays.
+  - Runs one at a time per issue or PR (`concurrency`, not cancelled), with a 30-minute timeout.
+  - Takes a `show_full_output` input.
+- `reusable-claude-review.yml` skips fork and draft PRs (forks get no secrets), cancels the review in progress when a new push arrives, has a 20-minute timeout and takes `show_full_output`.
+- `reusable-claude-maintenance.yml` has a 30-minute timeout.
+- Every action pin in the reusable Claude workflows carries its version comment (`actions/checkout` v7.0.1, `claude-code-action` v1.0.296). The `artipacked` zizmor ignores move to the step's `with:` line.
+- `git-guardian.yml` skips Dependabot and fork PRs, which get no `GITGUARDIAN_API_KEY`, and passes `GITHUB_PULL_BASE_SHA` so a PR scan covers the PR's commits.
+- `super-linter.yml` cancels a PR's lint run in progress when a new push arrives.
+- Weekly maintenance and the R2 backup run at 02:23 and 02:41 UTC on Sundays instead of both at midnight.
+
+## 1.0.0 to 1.8.3
+
 - `reusable-claude-review.yml` tells Claude to start from `gh pr view --json files` and `gh pr diff`. The checkout is a single commit, so the review tried `git diff` against the base, found no merge base and reviewed the whole tree instead of the change.
 - `reusable-claude-review.yml` keeps the checkout credentials. With `track_progress`, the action fetches the PR head (`git fetch origin --depth=20 <sha>`) before configuring its own git auth, so on a private repo the review failed at setup with "could not read Username". The action removes the checkout credential before Claude runs.
 - `reusable-claude-maintenance.yml` files its report with `gh issue create --body-file`. Under `dontAsk`, an inline multi-line `--body` can be refused even though `gh issue create` is allowed, so a run could finish without a report. The allowlist adds `Edit` for the one report file in `runner.temp`, which lets the Write tool create it.

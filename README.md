@@ -8,8 +8,6 @@
 
 {{ env.REPOSITORY_DESCRIPTION }}
 
-_Last updated: 2026-12-13_
-
 ## Quick start
 
 ```sh
