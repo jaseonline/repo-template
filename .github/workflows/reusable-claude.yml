@@ -7,9 +7,16 @@ on:
       allowed_tools:
         description: >-
           Commands Claude may run. Anything else is refused (acceptEdits mode), so list every command the repo needs.
-          Commit, push and git rm go through the action's own wrappers and need no entry here.
+          Commit, push and git rm go through the action's own wrappers and need no entry here. Read, Glob and Grep
+          cover looking at files, so plain cat, ls, mv and mkdir (which reach outside the workspace) are left off.
         type: string
-        default: "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(npm ci:*),Bash(npm test:*),Bash(npm run lint:*),Bash(uv sync:*),Bash(uv run pytest:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue comment:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(mv:*)"
+        default: "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(npm ci:*),Bash(npm test:*),Bash(npm run lint:*),Bash(uv sync:*),Bash(uv run pytest:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue comment:*)"
+      show_full_output:
+        description: >-
+          Write Claude's full transcript (every tool call and result) to the job log, to audit what the run did.
+          The log then holds whatever repo content Claude read; use only for one-off checks on private repos.
+        type: boolean
+        default: false
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true
@@ -25,6 +32,12 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # One run per issue or PR at a time, so two @claude requests don't push to the same branch at once.
+    # GitHub keeps only the newest pending run per group, so a third request made while one runs replaces the second.
+    concurrency:
+      group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: write # push fixes to branches
       pull-requests: write # open and update PRs
@@ -34,15 +47,16 @@ jobs:
     steps:
       - name: Checkout repository
         # @claude pushes fixes to branches, so keep the checkout credentials.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # zizmor: ignore[artipacked]
-        with:
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: # zizmor: ignore[artipacked]
           fetch-depth: 1
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          show_full_output: ${{ inputs.show_full_output }}
 
           # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |

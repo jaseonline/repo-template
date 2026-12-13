@@ -15,6 +15,12 @@ on:
         description: Plugins to install, one per line
         type: string
         default: ""
+      show_full_output:
+        description: >-
+          Write Claude's full transcript (every tool call and result) to the job log, to audit what the run did.
+          The log then holds whatever repo content Claude read; use only for one-off checks on private repos.
+        type: boolean
+        default: false
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true
@@ -24,9 +30,18 @@ permissions:
 
 jobs:
   review:
-    # Dependabot PRs get no secrets and the action rejects bot actors, so skip rather than fail.
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # Dependabot and fork PRs get no secrets (and the action rejects bot actors), so skip rather than fail.
+    # Drafts are skipped too; ready_for_review starts the review when the PR is marked ready.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # A new push supersedes the review in progress. The cancelled run's tracking comment stays as it was.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write
@@ -36,17 +51,18 @@ jobs:
         # track_progress puts the action in tag mode, which runs `git fetch origin --depth=20 <sha>` before it sets up
         # its own git auth. Without the checkout credentials that fetch fails on private repos. The action removes
         # the checkout credential (replaceCheckoutCredentials) before Claude runs.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # zizmor: ignore[artipacked]
-        with:
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: # zizmor: ignore[artipacked]
           fetch-depth: 1
 
       - name: Run Claude Code
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: ${{ inputs.plugin_marketplaces }}
           plugins: ${{ inputs.plugins }}
+          show_full_output: ${{ inputs.show_full_output }}
           track_progress: true # ✨ Enables tracking comments
           prompt: |
             REPO: ${{ github.repository }}
