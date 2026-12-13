@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The R2 action uploads an existing file; it does not create one. git archive packs the committed tree only
+      # git archive packs the committed tree only
       # (no .git, nothing gitignored). The github context is the caller's, so each repo archives itself. The name
       # comes from GITHUB_REPOSITORY because scheduled runs have no github.event.repository.
       # Each repo uploads to its own folder (<repo>/) under a UTC-dated name, and the age prune only looks in that
@@ -48,15 +48,42 @@ jobs:
             echo "file=$file"
             echo "folder=$repo/"
           } >> "$GITHUB_OUTPUT"
-      - uses: NX1X/Cloudflare-R2-backup-action@170cc1daf854595c704a781f4d1dbe506a2b9f15 # v1.0.0
-        with:
-          operation: upload
-          account-id: ${{ secrets.CF_ACCOUNT_ID }}
-          # EU-jurisdiction buckets are only reachable on the .eu endpoint
-          endpoint-url: https://${{ secrets.CF_ACCOUNT_ID }}.eu.r2.cloudflarestorage.com
-          access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          bucket: ${{ inputs.bucket }}
-          prefix: ${{ steps.archive.outputs.folder }}
-          file: ${{ steps.archive.outputs.file }}
-          retention-days: ${{ inputs.retention-days }}
+      # Upload and prune with the AWS CLI already on the runner, so the R2 keys never reach a third-party action.
+      # EU-jurisdiction buckets are only reachable on the .eu endpoint.
+      - name: Upload the archive and prune old ones
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          BUCKET: ${{ inputs.bucket }}
+          RETENTION_DAYS: ${{ inputs.retention-days }}
+          FILE: ${{ steps.archive.outputs.file }}
+          FOLDER: ${{ steps.archive.outputs.folder }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RETENTION_DAYS" =~ ^[0-9]+$ ]]; then
+            echo "::error::retention-days must be a whole number of days, got '$RETENTION_DAYS'"
+            exit 1
+          fi
+          endpoint="https://${CF_ACCOUNT_ID}.eu.r2.cloudflarestorage.com"
+          key="${FOLDER}${FILE}"
+
+          aws s3 cp "$FILE" "s3://${BUCKET}/${key}" --endpoint-url "$endpoint" --only-show-errors
+          size=$(aws s3api head-object --bucket "$BUCKET" --key "$key" --endpoint-url "$endpoint" \
+            --query ContentLength --output text)
+          echo "Uploaded s3://${BUCKET}/${key} (${size} bytes)"
+
+          # Only this repo's folder is pruned. ISO 8601 UTC timestamps compare correctly as strings.
+          cutoff=$(date -u -d "${RETENTION_DAYS} days ago" +%Y-%m-%dT%H:%M:%S)
+          aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$FOLDER" --endpoint-url "$endpoint" \
+            --query "Contents[?LastModified<'${cutoff}'].Key" --output json \
+            | jq -r '.[]? // empty' > "$RUNNER_TEMP/expired.txt"
+          pruned=0
+          while IFS= read -r old; do
+            [[ -z "$old" || "$old" == "$key" ]] && continue
+            echo "Deleting s3://${BUCKET}/${old}"
+            aws s3api delete-object --bucket "$BUCKET" --key "$old" --endpoint-url "$endpoint" > /dev/null
+            pruned=$((pruned + 1))
+          done < "$RUNNER_TEMP/expired.txt"
+          echo "Pruned ${pruned} archive(s) older than ${RETENTION_DAYS} days"
