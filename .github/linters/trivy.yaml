@@ -6,7 +6,7 @@ scan:
   scanners:
     - vuln
     - misconfig
-    - secret
+    # Secrets are gitleaks' job (super-linter GITLEAKS), so Trivy doesn't scan for them too
   # Example: public-by-design tokens (e.g. a DID JWT in .well-known/)
   skip-dirs:
     - .well-known/
