@@ -21,6 +21,6 @@ jobs:
       issues: write # reply on issues
       id-token: write
       actions: read # Required for Claude to read CI results on PRs
-    uses: jaseonline/repo-template/.github/workflows/reusable-claude.yml@1ad13efbed100bde599b4aab4f2593ab892c1243 # v1.9.0
+    uses: jaseonline/repo-template/.github/workflows/reusable-claude.yml@c16c9d90cb50757706e11eb4eac17151c718fde8 # v1.10.0
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
